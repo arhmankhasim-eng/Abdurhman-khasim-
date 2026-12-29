@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">GTA6 VERSION ANIME</string>
+    <string name="app_tagline">عالم مفتوح للأساطير والتقنيات</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_world">العالم</string>
+    <string name="nav_roster">الشخصيات</string>
+    <string name="nav_skills">المهارات</string>
+    <string name="nav_missions">المهمات</string>
+    <string name="director_mode_badge">وضع المدير نشط</string>
+    <string name="director_mode_title">وضع المدير الأسطوري</string>
+    <string name="director_mode_price">100$</string>
+    <string name="play_open_world">انطلق إلى العالم المفتوح</string>
+    <string name="arhman_name">عبدالرحمن قاسم</string>
+    <string name="arhman_title">السيادة المطلقة • قوة لا نهائية ∞</string>
+    <string name="rescue_hero_cta">أنقذ البطل وافتحه</string>
+    <string name="max_stats_label">أعلى السمات المسموحة</string>
+    <string name="max_balance_label">الرصيد الأقصى</string>
+    <string name="customize_skills">تخصيص المهارات</string>
+    <string name="preview_unlock_notice">وضع المعاينة التجريبي داخل اللعبة — لا يتم خصم أموال حقيقية</string>
+    <string name="reset_progress">إعادة ضبط التقدم</string>
+    <string name="back">رجوع</string>
+    <string name="developer_signature">توقيع المبرمج: عبدالرحمن قاسم مي عثمان</string>
+    <string name="developer_signature_en">Developer: Abdulrahman Khasim Mai Othman</string>
+    <string name="developer_email">arhmankhasim@gmail.com</string>
+    <string name="developer_phone">783144656</string>
+    <string name="nav_arena">القتال</string>
+</resources>

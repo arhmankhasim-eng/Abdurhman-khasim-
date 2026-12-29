@@ -1,0 +1,6 @@
+{
+  "name": "GTA6 VERSION ANIME",
+  "description": "لعبة عالم مفتوح ثلاثية الأبعاد بأسلوب الأنمي وGTA6: تقنيات خاصة بدل الأسلحة والسيارات، قصة ومهمات إنقاذ الأبطال، تخصيص المهارات بالكامل، ووضع المدير مع الشخصية الأسطورية أرحمن قاسم.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

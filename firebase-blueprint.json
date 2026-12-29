@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "BattleRoom": {
+      "title": "BattleRoom",
+      "description": "Real-time 2-device fighting match room synced via Firestore for GTA6 VERSION ANIME.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "description": "6-character uppercase room code matching the document ID."
+        },
+        "hostId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the room creator."
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Display name of the host fighter."
+        },
+        "hostCharacterId": {
+          "type": "string",
+          "description": "Selected anime character ID for the host."
+        },
+        "hostHp": {
+          "type": "integer",
+          "description": "Current HP of host fighter (0..1000)."
+        },
+        "hostAction": {
+          "type": "string",
+          "description": "Latest technique or action label triggered by host."
+        },
+        "guestId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the joining second device fighter (empty while waiting)."
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Display name of the guest fighter."
+        },
+        "guestCharacterId": {
+          "type": "string",
+          "description": "Selected anime character ID for the guest."
+        },
+        "guestHp": {
+          "type": "integer",
+          "description": "Current HP of guest fighter (0..1000)."
+        },
+        "guestAction": {
+          "type": "string",
+          "description": "Latest technique or action label triggered by guest."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded array (max 2) of participating player UIDs."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "active", "finished"],
+          "description": "Lifecycle status of the battle room."
+        },
+        "winnerId": {
+          "type": "string",
+          "description": "UID of the match winner once finished."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on room creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on room updates."
+        }
+      },
+      "required": [
+        "roomCode",
+        "hostId",
+        "hostName",
+        "hostCharacterId",
+        "hostHp",
+        "hostAction",
+        "guestId",
+        "guestName",
+        "guestCharacterId",
+        "guestHp",
+        "guestAction",
+        "memberUids",
+        "status",
+        "winnerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/battle_rooms/{roomId}": {
+      "schema": {
+        "$ref": "#/entities/BattleRoom"
+      },
+      "description": "Online 2-device anime fighting battle rooms keyed by 6-character uppercase room code."
+    }
+  }
+}

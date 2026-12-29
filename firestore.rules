@@ -1,0 +1,151 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRoomCode(id) {
+      return id is string && id.size() == 6 && id.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isValidMemberUids(listData) {
+      return listData is list &&
+             listData.size() >= 1 &&
+             listData.size() <= 2 &&
+             listData[0] is string &&
+             (listData.size() == 1 || listData[1] is string);
+    }
+
+    function isValidBattleRoom(data) {
+      return data.keys().hasAll([
+               'roomCode', 'hostId', 'hostName', 'hostCharacterId', 'hostHp', 'hostAction',
+               'guestId', 'guestName', 'guestCharacterId', 'guestHp', 'guestAction',
+               'memberUids', 'status', 'winnerId', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'roomCode', 'hostId', 'hostName', 'hostCharacterId', 'hostHp', 'hostAction',
+               'guestId', 'guestName', 'guestCharacterId', 'guestHp', 'guestAction',
+               'memberUids', 'status', 'winnerId', 'createdAt', 'updatedAt'
+             ]) &&
+             data.roomCode is string && data.roomCode.size() == 6 && data.roomCode.matches('^[A-Z0-9]{6}$') &&
+             data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 40 &&
+             data.hostCharacterId is string && data.hostCharacterId.size() >= 1 && data.hostCharacterId.size() <= 40 &&
+             data.hostHp is int && data.hostHp >= 0 && data.hostHp <= 1000 &&
+             data.hostAction is string && data.hostAction.size() <= 40 &&
+             data.guestId is string && data.guestId.size() <= 128 &&
+             data.guestName is string && data.guestName.size() <= 40 &&
+             data.guestCharacterId is string && data.guestCharacterId.size() <= 40 &&
+             data.guestHp is int && data.guestHp >= 0 && data.guestHp <= 1000 &&
+             data.guestAction is string && data.guestAction.size() <= 40 &&
+             isValidMemberUids(data.memberUids) &&
+             data.status in ['waiting', 'active', 'finished'] &&
+             data.winnerId is string && data.winnerId.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Action predicates for BattleRoom updates
+    function isJoinRoomAction() {
+      return existing().status == 'waiting' &&
+             existing().guestId == '' &&
+             existing().hostId != request.auth.uid &&
+             incoming().status == 'active' &&
+             incoming().guestId == request.auth.uid &&
+             incoming().guestName.size() >= 1 &&
+             incoming().guestCharacterId.size() >= 1 &&
+             incoming().memberUids.size() == 2 &&
+             incoming().memberUids[0] == existing().hostId &&
+             incoming().memberUids[1] == request.auth.uid &&
+             incoming().hostId == existing().hostId &&
+             incoming().roomCode == existing().roomCode &&
+             incoming().createdAt == existing().createdAt &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'guestId', 'guestName', 'guestCharacterId', 'guestHp', 'guestAction',
+               'memberUids', 'status', 'updatedAt'
+             ]);
+    }
+
+    function isHostCombatAction() {
+      return existing().status == 'active' &&
+             existing().hostId == request.auth.uid &&
+             incoming().hostId == existing().hostId &&
+             incoming().guestId == existing().guestId &&
+             incoming().roomCode == existing().roomCode &&
+             incoming().createdAt == existing().createdAt &&
+             incoming().memberUids == existing().memberUids &&
+             incoming().status in ['active', 'finished'] &&
+             (incoming().status == 'active' || incoming().winnerId in existing().memberUids) &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'guestHp', 'hostAction', 'status', 'winnerId', 'updatedAt'
+             ]);
+    }
+
+    function isGuestCombatAction() {
+      return existing().status == 'active' &&
+             existing().guestId == request.auth.uid &&
+             incoming().hostId == existing().hostId &&
+             incoming().guestId == existing().guestId &&
+             incoming().roomCode == existing().roomCode &&
+             incoming().createdAt == existing().createdAt &&
+             incoming().memberUids == existing().memberUids &&
+             incoming().status in ['active', 'finished'] &&
+             (incoming().status == 'active' || incoming().winnerId in existing().memberUids) &&
+             incoming().diff(existing()).affectedKeys().hasOnly([
+               'hostHp', 'guestAction', 'status', 'winnerId', 'updatedAt'
+             ]);
+    }
+
+    match /battle_rooms/{roomId} {
+      // Direct room lookup by 6-char code for joining, or member read
+      allow get: if isSignedIn() && isValidRoomCode(roomId) &&
+                    (existing().status == 'waiting' || request.auth.uid in existing().memberUids);
+
+      // List strictly scoped to rooms where the authenticated user is a participant
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      // Create waiting room owned by host
+      allow create: if isSignedIn() &&
+                       isValidRoomCode(roomId) &&
+                       isValidBattleRoom(incoming()) &&
+                       incoming().roomCode == roomId &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().guestId == '' &&
+                       incoming().status == 'waiting' &&
+                       incoming().winnerId == '' &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().memberUids[0] == request.auth.uid;
+
+      // Action-based update locked once room reaches terminal 'finished' state
+      allow update: if isSignedIn() &&
+                       isValidRoomCode(roomId) &&
+                       isValidBattleRoom(incoming()) &&
+                       existing().status != 'finished' && (
+                         isJoinRoomAction() ||
+                         isHostCombatAction() ||
+                         isGuestCombatAction()
+                       );
+
+      // Only host may delete an unfinished room
+      allow delete: if isSignedIn() &&
+                       isValidRoomCode(roomId) &&
+                       existing().hostId == request.auth.uid;
+    }
+  }
+}
